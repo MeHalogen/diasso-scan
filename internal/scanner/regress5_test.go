@@ -185,6 +185,20 @@ func TestBasetenOpenAICompat(t *testing.T) {
 	}
 }
 
+func TestUpstageOpenAICompat(t *testing.T) {
+	inv, _ := scanTree(t, map[string]string{
+		"requirements.txt": "openai\n",
+		"chat.py": "from openai import OpenAI\n\n" +
+			"client = OpenAI(\n    api_key=\"UPSTAGE_API_KEY\",\n    base_url=\"https://api.upstage.ai/v1\"\n)\n\n" +
+			"response = client.chat.completions.create(\n    model=\"solar-pro-4\",\n    messages=[{\"role\": \"user\", \"content\": \"What is 20% of 80?\"}],\n    reasoning_effort=\"medium\",\n)\n" +
+			"print(response.choices[0].message.content)\n",
+	})
+	wantTiers(t, inv, map[string]string{"upstage": TierCalled})
+	if tierOf(inv, "openai") == TierCalled {
+		t.Errorf("openai should not be marked called when base_url points to api.upstage.ai")
+	}
+}
+
 func TestXaiOldOfficialSDK(t *testing.T) {
 	inv, _ := scanTree(t, map[string]string{
 		"package.json": `{"dependencies":{"@xai-official/sdk":"0.2.14"}}`,
